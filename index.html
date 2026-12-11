@@ -151,6 +151,11 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
       </div>
     </section>
 
+    <section class="card" data-show="vtb">
+      <h2>Условия сертификата ВТБ</h2>
+      <div class="fld"><label>Максимальный срок кредита</label><div class="seg" data-seg="vtbMax"><button type="button" data-v="15">15 лет</button><button type="button" data-v="30">30 лет</button><button type="button" data-v="">Не отмечать</button></div><div class="hint">«Не отмечать» — в сертификате останутся пустые квадраты.</div></div>
+    </section>
+
     <section class="card" data-show="mkb">
       <h2>Условия сертификата МКБ</h2>
       <div class="grid">
@@ -354,7 +359,7 @@ class Doc {
         if (cell.img){ const L = LOGOS[cell.img]; c.img = cell.img; c.iw = cell.iw; c.ih = cell.iw * L.h / L.w; c.h = c.ih + 2 * pad; }
         else {
           c.inset = cell.box ? 16 : 0;
-          c.lines = layout(toRuns(cell.t == null ? '' : cell.t, cell.b, cell.i, cell.s != null ? cell.s : o.s), size, w - 2 * pad - c.inset);
+          c.lines = layout(toRuns(cell.t == null ? '' : cell.t, cell.b != null ? cell.b : o.b, cell.i != null ? cell.i : o.i, cell.s != null ? cell.s : o.s), size, w - 2 * pad - c.inset);
           c.h = Math.max(c.lines.length, 1) * lhp + 2 * pad;
         }
         cells.push(c); maxH = Math.max(maxH, c.h); x += w; ci += span;
@@ -491,7 +496,7 @@ function buildDOCX(doc){
           let inner;
           if (cell.img){ const L = LOGOS[cell.img]; inner = pXml([], size, 'left', 0, 0, 1.15, '', imgXml(cell.img, cell.iw, cell.iw * L.h / L.w)); }
           else {
-            const runs = toRuns(cell.t == null ? '' : cell.t, cell.b, cell.i, cell.s != null ? cell.s : o.s);
+            const runs = toRuns(cell.t == null ? '' : cell.t, cell.b != null ? cell.b : o.b, cell.i != null ? cell.i : o.i, cell.s != null ? cell.s : o.s);
             const box = cell.box ? '<w:r><w:rPr><w:rFonts w:ascii="Segoe UI Symbol" w:hAnsi="Segoe UI Symbol" w:eastAsia="MS Gothic" w:cs="Segoe UI Symbol"/><w:sz w:val="' + Math.round(size * 2) + '"/></w:rPr><w:t xml:space="preserve">' + (cell.box === 'on' ? '☑' : '☐') + ' </w:t></w:r>' : '';
             inner = pXml(runs, size, cell.align, 0, 0, o.lh, '', box + runXml(runs, size));
           }
@@ -611,26 +616,30 @@ function buildSovcom(doc, c){
   doc.sign('ФИО / печать', { gap: 24 });
 }
 function buildVtb(doc, c){
+  const W = { size: 11, b: true, i: true };
   doc.table([150, doc.cw - 150], [[{ img: 'vtb', iw: 120 }, { t: 'Сертификат', size: 28, b: true, i: true, align: 'center' }]], { border: 'none', pad: 0 });
-  doc.gap(6);
-  doc.para('на предоставление дисконта к процентной ставке\nв т.ч. для субсидирования сверх лимита по Госпрограммам', { size: 11, b: true, i: true, align: 'center', after: 20 });
-  const kv = (l, v, vb) => doc.para([{ t: l + '  ', b: true, i: true }, { t: v, b: vb, i: vb }], { size: 11, after: 5 });
-  kv('ФИО клиента:', c.fio, true); kv('Застройщик:', c.dev.entity, true); kv('Адрес объекта:', c.addr, false);
+  doc.gap(34.35);
+  doc.para('на предоставление дисконта к процентной ставке\nв т.ч. для субсидирования сверх лимита по Госпрограммам', Object.assign({ align: 'center', after: 20 }, W));
+  const kv = (l, v) => doc.para(l + '  ' + v, Object.assign({ after: 5 }, W));
+  kv('ФИО клиента:', c.fio); kv('Застройщик:', c.dev.entity); kv('Адрес объекта:', c.addr);
   doc.gap(10);
-  doc.para([{ t: '1. Размер дисконта, применяемый для целей расчета Ставки от всей Суммы кредита: ', b: true, i: true }, { t: c.discT + '%', b: true }, { t: ' Срок действия дисконта (выберите 1 из):', b: true, i: true }], { size: 11, after: 10 });
+  doc.para('1. Размер дисконта, применяемый для целей расчета Ставки от всей Суммы кредита: ' + c.discT + '% Срок действия дисконта (выберите 1 из):', Object.assign({ after: 10 }, W));
   const whole = c.term === 'Весь срок';
-  doc.table([70, 130, 271], [[{ t: whole ? '' : String(parseInt(c.term, 10)), ul: true, align: 'center', b: true, i: true, size: 12, v: 'bottom' }, { t: 'года/лет', b: true, v: 'bottom' }, { t: 'Весь срок кредита', b: true, box: whole ? 'on' : 'off', v: 'bottom' }]], { border: 'none', pad: 4, size: 11, minH: 24 });
-  doc.gap(14);
-  doc.para([{ t: 'Сумма субсидируемого кредита:  ', b: true, i: true }, { t: c.sumT, b: true }], { size: 11, after: 12 });
+  doc.table([70, 130, 271], [[{ t: whole ? '' : String(parseInt(c.term, 10)), ul: true, align: 'center', v: 'bottom' }, { t: 'года/лет', v: 'bottom' }, { t: 'Весь срок кредита', box: whole ? 'on' : 'off', v: 'bottom' }]], { border: 'none', pad: 4, size: 11, b: true, i: true, minH: 24 });
+  doc.gap(6);
+  doc.table([190, 110, 171], [[{ t: 'Максимальный срок кредита:' }, { t: '15 лет', box: c.vtbMax === '15' ? 'on' : 'off' }, { t: '30 лет', box: c.vtbMax === '30' ? 'on' : 'off' }]], { border: 'none', pad: 4, size: 11, b: true, i: true, minH: 22 });
+  doc.gap(10);
+  doc.para('Сумма субсидируемого кредита:  ' + c.sumT, Object.assign({ after: 12 }, W));
   const p = c.program;
   doc.table([170, 150, 151], [
-    [{ t: 'Программа кредитования:', b: true, i: true }, { t: 'Базовые условия', b: true, box: p === 'Стандартная' ? 'on' : 'off' }, { t: 'Детская ГП', b: true, box: p === 'Семейная' ? 'on' : 'off' }],
-    [{ t: 'Детская ГП в ДФО', b: true, box: 'off' }, { t: 'Ипотека для ИТ', b: true, box: p === 'АйТи' ? 'on' : 'off' }, { t: 'Дальневосточная ипотека', b: true, box: 'off' }]
-  ], { border: 'none', pad: 4, size: 11, minH: 22 });
+    [{ t: 'Программа кредитования:' }, { t: 'Базовые условия', box: p === 'Стандартная' ? 'on' : 'off' }, { t: 'Детская ГП', box: p === 'Семейная' ? 'on' : 'off' }],
+    [{ t: 'Детская ГП в ДФО', box: 'off' }, { t: 'Ипотека для ИТ', box: p === 'АйТи' ? 'on' : 'off' }, { t: 'Дальневосточная ипотека', box: 'off' }]
+  ], { border: 'none', pad: 4, size: 11, b: true, i: true, minH: 22 });
   doc.gap(22);
-  doc.para([{ t: 'Итоговая процентная ставка клиента   ', b: true }, { t: c.rateT + '%', b: true }], { size: 11, after: 36 });
-  doc.table([200, 25, 70, 8, 168], [[{ t: [{ t: 'Дата выдачи Сертификата  ', b: true, i: true }, c.date], size: 10, v: 'bottom' }, { t: '', v: 'bottom' }, { t: '', ul: true }, { t: '' }, { t: c.dev.rep, b: true, i: true, size: 11.5, v: 'bottom' }]], { border: 'none', pad: 3, minH: 24 });
+  doc.para('Итоговая процентная ставка клиента   ' + c.rateT + '%', Object.assign({ after: 36 }, W));
+  doc.table([200, 25, 70, 8, 168], [[{ t: 'Дата выдачи Сертификата  ' + c.date, v: 'bottom' }, { t: '', v: 'bottom' }, { t: '', ul: true }, { t: '' }, { t: c.dev.rep, v: 'bottom' }]], { border: 'none', pad: 3, size: 11, b: true, i: true, minH: 24 });
 }
+
 function buildMkb(doc, c){
   doc.table([170, doc.cw - 170], [[{ img: 'mkb', iw: 130 }, { t: '' }]], { border: 'none', pad: 0 });
   doc.gap(8);
@@ -715,7 +724,7 @@ const TERMS = ['Весь срок', '1', '2', '3', '5', '15', '20'];
 
 /* ---------- состояние ---------- */
 function blank(){
-  return { banks: [], date: todayISO(), format: 'pdf', kvGov: '', kvAdd: '', fio: '', fioShort: '', zhk: '', addr: '', dogovor: 'ДДУ', program: 'Стандартная', city: '',
+  return { banks: [], date: todayISO(), format: 'pdf', vtbMax: '', kvGov: '', kvAdd: '', fio: '', fioShort: '', zhk: '', addr: '', dogovor: 'ДДУ', program: 'Стандартная', city: '',
     base: '', rate: '', disc: '', kv: '', term: 'Весь срок', sum: '', mo: '',
     alfa: { special: 'Нет', biz: 'Нет', big: 'Нет', own: 'Нет', nodoc: 'Нет' },
     dev: { entity: '', inn: '', rep: '', poa: '', poaNo: '', notary: '', reg: '' },
@@ -848,7 +857,7 @@ function buildCtx(){
     date: fmtDate(S.date), fio: S.fio.trim().replace(/\s+/g, ' '), fioShort: S.fioShort.trim(), zhk: S.zhk, addr: S.addr.trim(), city: S.city,
     dogovor: S.dogovor, program: S.program, term: S.term, termT: termText(S.term),
     rateT: fmtNum(parseNum(S.rate)), discT: fmtNum(parseNum(S.disc)), kvT: fmtNum(parseNum(S.kv)), baseT: fmtNum(parseNum(S.base)),
-    sumT: fmtMoney(parseNum(S.sum)) + NB + 'руб.', kvGovT: S.kvGov.trim() ? fmtNum(parseNum(S.kvGov)) : '', kvAddT: S.kvAdd.trim() ? fmtNum(parseNum(S.kvAdd)) : '',
+    sumT: fmtMoney(parseNum(S.sum)) + NB + 'руб.', vtbMax: S.vtbMax, kvGovT: S.kvGov.trim() ? fmtNum(parseNum(S.kvGov)) : '', kvAddT: S.kvAdd.trim() ? fmtNum(parseNum(S.kvAdd)) : '',
     dev: { entity: qt(d.entity), inn: d.inn.trim(), rep: d.rep.trim(), poa: d.poa.trim(), poaNo: (d.poaNo || '').trim(), notary: d.notary.trim(), reg: d.reg.trim() },
     contract: Object.assign({}, S.contracts), alfa: Object.assign({}, S.alfa), mo, zhkCity: zhkRec ? zhkRec.city : ''
   };
