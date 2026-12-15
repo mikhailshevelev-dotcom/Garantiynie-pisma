@@ -623,10 +623,7 @@ function buildVtb(doc, c){
   const kv = (l, v) => doc.para(l + '  ' + v, Object.assign({ after: 5 }, W));
   kv('ФИО клиента:', c.fio); kv('Застройщик:', c.dev.entity); kv('Адрес объекта:', c.addr);
   doc.gap(10);
-  doc.para('1. Размер дисконта, применяемый для целей расчета Ставки от всей Суммы кредита: ' + c.discT + '% Срок действия дисконта (выберите 1 из):', Object.assign({ after: 10 }, W));
-  const whole = c.term === 'Весь срок';
-  doc.table([70, 130, 271], [[{ t: whole ? '' : String(parseInt(c.term, 10)), ul: true, align: 'center', v: 'bottom' }, { t: 'года/лет', v: 'bottom' }, { t: 'Весь срок кредита', box: whole ? 'on' : 'off', v: 'bottom' }]], { border: 'none', pad: 4, size: 11, b: true, i: true, minH: 24 });
-  doc.gap(6);
+  doc.para('1. Размер дисконта, применяемый для целей расчета Ставки от всей Суммы кредита: ' + c.discT + '% Срок действия кредита: ' + c.termT, Object.assign({ after: 12 }, W));
   doc.table([190, 110, 171], [[{ t: 'Максимальный срок кредита:' }, { t: '15 лет', box: c.vtbMax === '15' ? 'on' : 'off' }, { t: '30 лет', box: c.vtbMax === '30' ? 'on' : 'off' }]], { border: 'none', pad: 4, size: 11, b: true, i: true, minH: 22 });
   doc.gap(10);
   doc.para('Сумма субсидируемого кредита:  ' + c.sumT, Object.assign({ after: 12 }, W));
